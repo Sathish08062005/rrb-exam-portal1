@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>RRB Group-D Online Exam</title>
+<style>
+body {
+    margin:0;
+    font-family: Arial, sans-serif;
+    background: #f0f4ff;
+}
+.container {
+    max-width:1000px;
+    margin:20px auto;
+    background:white;
+    border-radius:12px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.2);
+    padding:20px;
+}
+.header {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:20px;
+}
+.header h2 {
+    font-family:"Times New Roman", Times, serif;
+}
+.timer {
+    color:red;
+    font-weight:bold;
+    font-size:18px;
+}
+.hidden { display:none; }
+input[type=radio] { margin-right:6px; }
+button {
+    padding:10px 20px;
+    border:none;
+    border-radius:6px;
+    background:#2b5cff;
+    color:white;
+    cursor:pointer;
+    margin-top:10px;
+}
+button:hover { background:#1e3fff; }
+.question-panel {
+    float:left;
+    width:20%;
+    background:#eef2ff;
+    padding:10px;
+    border-radius:10px;
+    height:350px;
+    overflow:auto;
+}
+.question-panel button {
+    width:100%;
+    margin:5px 0;
+    font-size:14px;
+}
+.question-display {
+    float:right;
+    width:75%;
+    padding:10px;
+}
+.result { text-align:center; font-size:22px; color:green; margin-top:20px; }
+.clearfix::after { content:""; clear:both; display:table; }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<div class="header">
+    <h2>WELCOME STUDENT</h2>
+    <div class="timer" id="timer">Time Left: 00:00</div>
+</div>
+
+<!-- LOGIN PAGE -->
+<div id="loginPage">
+    <h3>Login</h3>
+    <input type="text" id="username" placeholder="Username"><br>
+    <input type="password" id="password" placeholder="Password"><br>
+    <button onclick="login()">Login</button>
+    <p id="loginMsg" style="color:red;"></p>
+</div>
+
+<!-- EXAM PAGE -->
+<div id="examPage" class="hidden clearfix">
+    <div class="question-panel" id="questionPanel"></div>
+    <div class="question-display" id="questionDisplay"></div>
+</div>
+
+<!-- RESULT PAGE -->
+<div id="resultPage" class="hidden">
+    <h3>Exam Result</h3>
+    <div class="result" id="score"></div>
+</div>
+
+</div>
+
+<script>
+// ✅ Predefined username & password
+const correctUser = "student1";
+const correctPass = "opass";
+
+// Sample questions
+const questions = [
+    {q:"What is the capital of India?", A:"Mumbai", B:"Delhi", C:"Chennai", D:"Kolkata", ans:"B"},
+    {q:"2 + 3 = ?", A:"4", B:"5", C:"6", D:"7", ans:"B"},
+    {q:"Color of sky?", A:"Blue", B:"Red", C:"Green", D:"Yellow", ans:"A"},
+    {q:"Largest planet?", A:"Earth", B:"Mars", C:"Jupiter", D:"Venus", ans:"C"},
+    {q:"Fastest land animal?", A:"Tiger", B:"Lion", C:"Cheetah", D:"Leopard", ans:"C"}
+];
+
+let userAnswers = Array(questions.length).fill(null);
+let currentQuestion = 0;
+let time = 60*5; // 5 minutes demo
+let timerInt;
+
+// LOGIN FUNCTION
+function login(){
+    const u = username.value;
+    const p = password.value;
+    if(u===correctUser && p===correctPass){
+        loginPage.classList.add("hidden");
+        examPage.classList.remove("hidden");
+        renderQuestionPanel();
+        showQuestion(currentQuestion);
+        startTimer();
+    } else {
+        loginMsg.innerText="Invalid Username or Password";
+    }
+}
+
+// RENDER QUESTION PANEL
+function renderQuestionPanel(){
+    let panel = document.getElementById("questionPanel");
+    panel.innerHTML = "";
+    questions.forEach((q,i)=>{
+        let btn = document.createElement("button");
+        btn.innerText = "Q"+(i+1);
+        btn.id = "btn"+i;
+        btn.onclick = ()=>{ showQuestion(i); };
+        panel.appendChild(btn);
+    });
+}
+
+// SHOW QUESTION
+function showQuestion(index){
+    currentQuestion = index;
+    let display = document.getElementById("questionDisplay");
+    let q = questions[index];
+    display.innerHTML = `<b>Q${index+1}. ${q.q}</b><br>
+        <input type="radio" name="q" value="A" ${userAnswers[index]==="A"?"checked":""}> ${q.A}<br>
+        <input type="radio" name="q" value="B" ${userAnswers[index]==="B"?"checked":""}> ${q.B}<br>
+        <input type="radio" name="q" value="C" ${userAnswers[index]==="C"?"checked":""}> ${q.C}<br>
+        <input type="radio" name="q" value="D" ${userAnswers[index]==="D"?"checked":""}> ${q.D}<br>
+        <button onclick="prevQuestion()">Previous</button>
+        <button onclick="nextQuestion()">Next</button>
+        <button onclick="submitExam()">Submit</button>`;
+}
+
+// PREV/NEXT QUESTION
+function prevQuestion(){
+    saveAnswer();
+    if(currentQuestion>0) showQuestion(currentQuestion-1);
+}
+function nextQuestion(){
+    saveAnswer();
+    if(currentQuestion<questions.length-1) showQuestion(currentQuestion+1);
+}
+
+// SAVE SELECTED ANSWER
+function saveAnswer(){
+    let sel = document.querySelector('input[name="q"]:checked');
+    userAnswers[currentQuestion] = sel ? sel.value : null;
+}
+
+// TIMER
+function startTimer(){
+    timerInt = setInterval(()=>{
+        let min = Math.floor(time/60);
+        let sec = time%60;
+        document.getElementById("timer").innerText = `Time Left: ${min}:${sec<10?'0'+sec:sec}`;
+        time--;
+        if(time<0){
+            clearInterval(timerInt);
+            submitExam();
+        }
+    },1000);
+}
+
+// SUBMIT EXAM
+function submitExam(){
+    saveAnswer();
+    clearInterval(timerInt);
+    let score = 0;
+    questions.forEach((q,i)=>{
+        if(userAnswers[i]===q.ans) score++;
+    });
+    examPage.classList.add("hidden");
+    resultPage.classList.remove("hidden");
+    score.innerText = `Your Score: ${score} / ${questions.length}`;
+}
+</script>
+
+</body>
+</html>
